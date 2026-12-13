@@ -19,19 +19,9 @@ Specifically, we investigate:
 
 ---
 
-## 2. Course Methods Mapping (Lectures 1–5)
 
-| Course Unit | Methods & Python APIs Applied | Module / File | Key Output |
-| :--- | :--- | :--- | :--- |
-| **L1: Foundations** | Conda `environment.yml`, `.gitignore`, `pytest` (`approx`, `raises`), 6-rule `Snakefile`, modular `src/` + `tests/` | `environment.yml`, `Snakefile`, `tests/*.py` | `11 passed`, reproducible DAG |
-| **L2: Calculus & Optimization** | `np.gradient` ($dV/dt$ & $d^2V/dt^2$ noise scaling), `trapezoid` & `cumulative_trapezoid` (ST–T integral), `curve_fit` (linear vs. exponential aging), `minimize(..., method="SLSQP")` ($\sum w_i = 1, w_i \ge 0$) | `src/signal_processing.py`, `src/extract_features.py`, `src/analyze.py` | `fig01`, `fig04`, `fig08`, `results/statistics.csv` |
-| **L3: Statistics & Confounding** | `probplot` Q–Q plots, Shapiro–Wilk normality routing, Welch $t$-test / Mann–Whitney $U$, 5-class Kruskal–Wallis & $\chi^2$ (`chi2_contingency`), $\pm 2\,\text{SE}$ & $N=2000$ bootstrap CIs, Pearson $r$ & Spearman $\rho$, age- & sex-stratified confounding checks, Shannon entropy ($H = -\sum p_i \log_2 p_i$) | `src/analyze.py`, `src/signal_processing.py` | `fig05`–`fig07`, `fig09`, `fig15`, `results/statistics.csv` |
-| **L4: Machine Learning** | Patient-disjoint split (`strat_fold` 1–8 train / 9–10 test), `LinearRegression` + `PolynomialFeatures` (`deg=1..3`), scaled vs. unscaled `KNeighborsClassifier` ($K$ sweep), `DecisionTreeClassifier(criterion="entropy")` (`max_depth` sweep + `export_text`), `LogisticRegression` threshold sweep, `permutation_importance`, raw vs. scaled `PCA` & `KMeans` (`pd.crosstab` purity) | `src/classify.py` | `fig10`–`fig14`, `results/classification.csv` |
-| **L5: Signal Processing** | Zero-phase 4th-order Butterworth bandpass (`butter`, `filtfilt`, 0.5–40 Hz) vs. manual `np.fft` bandpass, `np.fft.fft`/`fftfreq` spectra, 120 ms moving-average envelope (`np.convolve`) on channel-median spatial velocity, `find_peaks`, STFT `spectrogram` | `src/signal_processing.py`, `src/extract_features.py` | `fig01`–`fig03`, `results/features.csv` |
 
----
-
-## 3. Dataset & Cleaning Protocol
+## 2. Dataset & Cleaning Protocol
 
 - **Source:** **PTB-XL v1.0.3** (`https://physionet.org/content/ptb-xl/1.0.3/`), 21,799 clinical 10 s 12-lead ECGs (`I, II, III, AVR, AVL, AVF, V1–V6`, `mV`, `100 Hz`) from 18,869 patients (Wagner et al., *Scientific Data*, 2020).
 - **HIPAA & Age Cleaning:** Excluded **293** records with HIPAA-masked ages ($\ge 90$ encoded as `300`), retaining adults aged $18 \le \text{age} < 120$ (`0` missing ages).
@@ -42,7 +32,7 @@ Specifically, we investigate:
 
 ---
 
-## 4. Repository Structure
+## 3. Repository Structure
 
 ```text
 .
@@ -77,7 +67,7 @@ Specifically, we investigate:
 
 ---
 
-## 5. How to Reproduce Everything
+## 4. How to Reproduce Everything
 
 ### Step 1 — Clone & Create Conda Environment
 
@@ -110,7 +100,7 @@ Running `snakemake --cores 1` a second time immediately prints `Nothing to be do
 
 ---
 
-## 6. Key Verified Results
+## 5. Key Verified Results
 
 ### Demographics & Basic ECG Characteristics Across All 5 Superclasses ($N = 600$)
 
@@ -142,20 +132,22 @@ Running `snakemake --cores 1` a second time immediately prints `Nothing to be do
 
 ---
 
-## 7. Team Members & Contributions
+## 6. Team Members & Contributions
 
 | Name | Major | Email | Contributions |
 | :--- | :---: | :--- | :--- |
-| **Eltun Abbasov** | PE | `e.abbasov@ufaz.az` | L2 numerical calculus ($dV/dt$, ST trapezoidal integral), constrained `SLSQP` optimization, figure layout |
-| **Reyhan Yusifli** | CS | `r.yusifli@ufaz.az` | Repository architecture, `environment.yml`, `Snakefile`, `pytest` unit suite, Git/GitHub setup |
-| **Ruslan Loghmanov** | Chem | `r.loghmanov@ufaz.az` | PTB-XL metadata ingestion, HIPAA age-300 cleaning, patient deduplication, `curve_fit` age kinetics |
-| **Aydan Mashadibayova** | CS | `a.mashadibayova@ufaz.az` | L5 DSP implementation (`butter`/`filtfilt`, FFT spectra, channel-median QRS envelope, spectrograms) |
-| **Zarifa Babayeva** | CS | `z.babayeva@ufaz.az` | L3 normality diagnostics, 5-class Kruskal & $\chi^2$ tests, bootstrap CIs, age- & sex-confounding checks |
-| **Murad Khalilov** | CS | `m.khalilov1@ufaz.az` | L4 supervised/unsupervised pipelines (regression, KNN, Entropy Tree, Logistic Regression, PCA, `KMeans`) |
+| **Eltun Abbasov** | PE | `e.abbasov@ufaz.az` | Cleaning pipeline, numerical calculus, SLSQP weights, figures |
+| **Reyhan Yusifli** | CS | `r.yusifli@ufaz.az` | Python codebase, Snakemake workflow, pytest, GitHub |
+| **Ruslan Loghmanov** | Chem | `r.loghmanov@ufaz.az` | Presentation slides and visual design |
+| **Aydan Mashadibayova** | CS | `a.mashadibayova@ufaz.az` | Python codebase, DSP/FFT filtering, R-peaks, ML scripts |
+| **Zarifa Babayeva** | CS | `z.babayeva@ufaz.az` | Statistical validation, physical interpretation, defense prep |
+| **Murad Khalilov** | CS | `m.khalilov1@ufaz.az` | Literature research, study synthesis, LaTeX manuscript |
 
 ---
 
-## 8. AI Usage Disclosure
+---
+
+## 7. AI Usage Disclosure
 
 AI assistance (Google DeepMind's Antigravity assistant) was used as a limited development aid to:
 - Organize the modular L1–L5 Python scripts, `Snakefile`, and `pytest` unit test suite;
@@ -166,6 +158,6 @@ All analytical decisions, PTB-XL data auditing, execution of `pytest` and `snake
 
 ---
 
-## 9. License
+## 8. License
 
 This codebase is released under the [MIT License](LICENSE). PhysioNet PTB-XL waveform data remains governed by the PhysioNet Open Database License (Wagner et al., 2020).
