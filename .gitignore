@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.snakemake/
+.DS_Store
+data/*.csv
+data/dataset_summary.json
+data/records100/
+!data/.gitkeep
+!results/.gitkeep
+!results/figures/.gitkeep
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.fls
+paper/*.fdb_latexmk

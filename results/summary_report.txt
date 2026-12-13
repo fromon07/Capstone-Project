@@ -1,0 +1,97 @@
+=== PTB-XL 12-Lead ECG Capstone Summary Report ===
+Full PTB-XL records: 21799 (18869 unique patients)
+HIPAA-masked age (>=120) records excluded: 293
+Single-superclass records: 16307 (entropy=1.801 bits)
+Analysis cohort: 600 unique patients (train folds 1-8=475, test folds 9-10=125, entropy=2.292 bits)
+Cohort counts: {'NORM': 150, 'MI': 150, 'CD': 100, 'HYP': 100, 'STTC': 100}
+
+--- 5-Class Omnibus Tests (Demographics & Basic ECG) ---
+  age                | kruskal            =  66.9546 | p = 9.97e-14
+  hr_bpm             | kruskal            =  10.3295 | p = 3.52e-02
+  sdnn_ms            | kruskal            =   3.2431 | p = 5.18e-01
+  rms_II             | kruskal            =  99.6869 | p = 1.15e-20
+  ptp_II             | kruskal            =  94.0950 | p = 1.78e-19
+  slope_II           | kruskal            = 123.5598 | p = 9.27e-26
+  st_V5              | kruskal            = 158.3772 | p = 3.26e-33
+  sokolow_mv         | kruskal            = 114.7919 | p = 6.91e-24
+  spec_centroid_ii   | kruskal            =  66.7142 | p = 1.12e-13
+  sex                | chi2_contingency   =  20.0009 | p = 4.99e-04
+
+--- Demographics by Superclass (Age Mean & Sex % Female) ---
+  NORM   | age= 53.8 [51.2, 56.4] | female=60.0% (M=60, F=90)
+  MI     | age= 65.4 [63.3, 67.3] | female=38.7% (M=92, F=58)
+  STTC   | age= 67.1 [64.6, 69.7] | female=61.0% (M=39, F=61)
+  CD     | age= 67.3 [63.9, 70.5] | female=49.0% (M=51, F=49)
+  HYP    | age= 63.3 [60.4, 66.2] | female=44.0% (M=56, F=44)
+
+--- Key Group Hypothesis Tests (MI vs NORM) ---
+  age                | mannwhitneyu_diff      = +11.6067 | p = 5.71e-10
+  hr_bpm             | mannwhitneyu_diff      =  +3.3845 | p = 5.16e-02
+  sdnn_ms            | mannwhitneyu_diff      = +20.8604 | p = 6.82e-01
+  rms_II             | mannwhitneyu_diff      =  -0.0277 | p = 1.55e-09
+  ptp_II             | mannwhitneyu_diff      =  -0.1918 | p = 1.50e-08
+  slope_II           | mannwhitneyu_diff      = -12.7807 | p = 6.87e-13
+  st_V5              | mannwhitneyu_diff      =  -0.0162 | p = 1.22e-15
+  sokolow_mv         | mannwhitneyu_diff      =  -0.1672 | p = 1.07e-02
+  spec_centroid_ii   | ttest_ind_diff         =  -0.6151 | p = 1.71e-02
+  sex                | chi2_female_prop_diff  =  -0.2133 | p = 3.44e-04
+
+--- Age & Sex Confounding Checks ---
+  correlation_all       | all_cohort             | age_vs_hr_bpm  = +0.1529 (p=1.71e-04, n=600)
+  correlation_all       | all_cohort             | age_vs_hr_bpm  = +0.1699 (p=2.86e-05, n=600)
+  correlation_by_class  | NORM                   | age_vs_hr_bpm  = -0.1007 (p=2.20e-01, n=150)
+  correlation_by_class  | MI                     | age_vs_hr_bpm  = +0.2210 (p=6.56e-03, n=150)
+  correlation_by_class  | STTC                   | age_vs_hr_bpm  = +0.1672 (p=9.64e-02, n=100)
+  age_stratified_test   | MI_vs_NORM_under_50    | st_V5          = -0.0027 (p=2.58e-01, n=69)
+  age_stratified_test   | MI_vs_NORM_age_50_65   | st_V5          = -0.0184 (p=3.67e-09, n=125)
+  age_stratified_test   | MI_vs_NORM_over_65     | st_V5          = -0.0165 (p=1.93e-05, n=106)
+  sex_stratified_test   | MI_vs_NORM_male        | st_V5          = -0.0205 (p=1.22e-09, n=152)
+  sex_stratified_test   | MI_vs_NORM_male        | sokolow_mv     = -0.1453 (p=1.80e-01, n=152)
+  sex_stratified_test   | HYP_vs_NORM_male       | st_V5          = +0.0022 (p=9.45e-01, n=116)
+  sex_stratified_test   | HYP_vs_NORM_male       | sokolow_mv     = +1.0474 (p=3.17e-10, n=116)
+  sex_stratified_test   | MI_vs_NORM_female      | st_V5          = -0.0140 (p=1.04e-07, n=148)
+  sex_stratified_test   | MI_vs_NORM_female      | sokolow_mv     = -0.3163 (p=5.20e-04, n=148)
+  sex_stratified_test   | HYP_vs_NORM_female     | st_V5          = -0.0052 (p=3.48e-02, n=134)
+  sex_stratified_test   | HYP_vs_NORM_female     | sokolow_mv     = +0.9490 (p=1.29e-07, n=134)
+
+--- Key Machine Learning Results (Held-out Folds 9-10) ---
+  regression       | predict_age_from_ecg   | PolyLinear(deg=1)        (p=9         ) -> primary=0.132, secondary=15.635 train_rmse=13.90;test_mae=12.76
+  regression       | predict_age_from_ecg   | PolyLinear(deg=2)        (p=54        ) -> primary=0.108, secondary=15.855 train_rmse=12.92;test_mae=12.94
+  regression       | predict_age_from_ecg   | PolyLinear(deg=3)        (p=219       ) -> primary=-12.090, secondary=60.732 train_rmse=9.10;test_mae=25.21
+  binary_metrics   | NORM_vs_MI_ecg_only    | DecisionTree(depth=4)    (thresh=0.5  ) -> primary=0.766, secondary=0.746 TP=22,FP=8,FN=7,TN=27
+  binary_metrics   | NORM_vs_MI_ecg_only    | KNN(K=7)                 (thresh=0.5  ) -> primary=0.781, secondary=0.720 TP=18,FP=3,FN=11,TN=32
+  binary_metrics   | NORM_vs_MI_ecg_only    | LogisticRegression       (thresh=0.5  ) -> primary=0.766, secondary=0.762 TP=24,FP=10,FN=5,TN=25
+  ablation_age     | NORM_vs_MI_ecg_plus_age | DecisionTree(depth=4)    (with_age_sex) -> primary=0.766, secondary=0.746 
+  multiclass       | 5class_ecg_only        | KNN_scaled               (K=5         ) -> primary=0.456, secondary=0.435 
+  multiclass       | 5class_ecg_only        | DecisionTree_entropy     (depth=5     ) -> primary=0.448, secondary=0.434 
+  multiclass       | 5class_ecg_only        | LogisticRegression       (C=1.0       ) -> primary=0.528, secondary=0.522 
+  multiclass_age   | 5class_ecg_plus_age    | KNN_scaled               (K=5         ) -> primary=0.512, secondary=0.499 
+  multiclass_age   | 5class_ecg_plus_age    | LogisticRegression       (C=1.0       ) -> primary=0.496, secondary=0.497 
+  kmeans_reveal    | NORM_vs_HYP            | KMeans_raw               (k=2         ) -> primary=0.732, secondary=2.000 
+  kmeans_reveal    | NORM_vs_HYP            | KMeans_scaled            (k=2         ) -> primary=0.796, secondary=2.000 
+  kmeans_reveal    | NORM_vs_HYP            | KMeans_PC1_2             (k=2         ) -> primary=0.792, secondary=2.000 
+  kmeans_reveal    | All_5_Classes          | KMeans_raw               (k=5         ) -> primary=0.353, secondary=5.000 
+  kmeans_reveal    | All_5_Classes          | KMeans_scaled            (k=5         ) -> primary=0.387, secondary=5.000 
+  kmeans_reveal    | All_5_Classes          | KMeans_PC1_2             (k=5         ) -> primary=0.427, secondary=5.000 
+
+--- Top Decision Tree Rules ---
+|--- st_V6 <= 0.01
+|   |--- st_V6 <= 0.00
+|   |   |--- class: 1
+|   |--- st_V6 >  0.00
+|   |   |--- slope_II <= 45.34
+|   |   |   |--- truncated branch of depth 2
+|   |   |--- slope_II >  45.34
+|   |   |   |--- class: 0
+|--- st_V6 >  0.01
+|   |--- ptp_II <= 0.91
+|   |   |--- ptp_V5 <= 0.96
+|   |   |   |--- class: 1
+|   |   |--- ptp_V5 >  0.96
+|   |   |   |--- truncated branch of depth 2
+|   |--- ptp_II >  0.91
+|   |   |--- st_V4 <= -0.00
+|   |   |   |--- class: 1
+|   |   |--- st_V4 >  -0.00
+|   |   |   |--- truncated branch of depth 2
+

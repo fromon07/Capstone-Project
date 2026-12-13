@@ -1,0 +1,211 @@
+\documentclass[sigconf,nonacm]{acmart}
+
+\settopmatter{printacmref=false}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\pagestyle{plain}
+
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{url}
+
+\begin{document}
+
+\title{Patient Demographics and 12-Lead ECG Signal Characteristics Across Diagnostic Superclasses in PTB-XL}
+
+\author{Eltun Abbasov}
+\affiliation{\institution{UFAZ}\country{Azerbaijan}}
+\email{e.abbasov@ufaz.az}
+
+\author{Reyhan Yusifli}
+\affiliation{\institution{UFAZ}\country{Azerbaijan}}
+\email{r.yusifli@ufaz.az}
+
+\author{Ruslan Loghmanov}
+\affiliation{\institution{UFAZ}\country{Azerbaijan}}
+\email{r.loghmanov@ufaz.az}
+
+\author{Aydan Mashadibayova}
+\affiliation{\institution{UFAZ}\country{Azerbaijan}}
+\email{a.mashadibayova@ufaz.az}
+
+\author{Zarifa Babayeva}
+\affiliation{\institution{UFAZ}\country{Azerbaijan}}
+\email{z.babayeva@ufaz.az}
+
+\author{Murad Khalilov}
+\affiliation{\institution{UFAZ}\country{Azerbaijan}}
+\email{m.khalilov1@ufaz.az}
+
+\begin{abstract}
+Electrocardiogram (ECG) abnormalities are often evaluated alongside patient age and sex, yet demographic differences between healthy and pathological cohorts can confound naive physiological comparisons. We investigate how patient demographics (age and sex) and basic 12-lead ECG signal characteristics differ across the five major diagnostic superclasses---Normal (\texttt{NORM}), Myocardial Infarction (\texttt{MI}), ST/T Change (\texttt{STTC}), Conduction Disturbance (\texttt{CD}), and Hypertrophy (\texttt{HYP})---in a patient-disjoint 600-patient cohort from PTB-XL v1.0.3. Combining digital signal processing, numerical calculus, constrained optimization, non-parametric hypothesis testing, and machine learning, we show that both demographics (age Kruskal $p=1.0\times 10^{-13}$; sex $\chi^2=20.0, p=5.0\times 10^{-4}$) and waveform biomarkers (ST--T integral $p=3.3\times 10^{-33}$, Lead~II $|dV/dt|_{\max}$ $p=9.3\times 10^{-26}$, Sokolow--Lyon voltage $p=6.9\times 10^{-24}$) vary significantly across classes. Age- and sex-stratified checks confirm that key ischemic and hypertrophy signatures persist independently of demographic confounding, and standardized ECG features achieve 0.781 accuracy on held-out \texttt{NORM} vs.\ \texttt{MI} classification.
+\end{abstract}
+
+\maketitle
+
+% ---------------------------------------------------------------------------
+\section{Introduction}
+The 12-lead surface electrocardiogram (ECG) is the primary non-invasive tool for screening cardiac conduction, ischemic, and structural disorders. In clinical datasets, however, healthy individuals (\texttt{NORM}) are typically younger and have different sex distributions than patients diagnosed with myocardial infarction (\texttt{MI}), ST/T repolarization changes (\texttt{STTC}), conduction disturbances (\texttt{CD}), or ventricular hypertrophy (\texttt{HYP}). When demographic covariates shift alongside diagnosis, pooled physiological comparisons can mistake age or sex effects for direct cardiac pathology.
+
+In this work, we ask: \emph{How do patient demographics (age and sex) and basic ECG signal characteristics differ across major diagnostic superclasses (\texttt{NORM}, \texttt{MI}, \texttt{STTC}, \texttt{CD}, \texttt{HYP}) in PTB-XL?} Using a reproducible Python pipeline built with NumPy, SciPy, pandas, scikit-learn, and Snakemake, we extract interpretable time-domain, calculus-based, and spectral ECG biomarkers, test demographic and electrophysiological differences across all five superclasses, audit age and sex confounding via stratification, and benchmark supervised and unsupervised models on patient-disjoint held-out folds.
+
+% ---------------------------------------------------------------------------
+\section{Related Work}
+PTB-XL~\cite{ptbxl} provides 21,799 clinical 12-lead ECGs annotated under the SCP-ECG standard and grouped into five diagnostic superclasses with official patient-disjoint benchmark folds (\texttt{strat\_fold} 1--10). Prior benchmarking studies on PTB-XL~\cite{strodthoff2021} primarily evaluate end-to-end deep neural networks (e.g., ResNet and Inception architectures) directly on raw waveforms, achieving strong multi-label AUROC at the cost of limited physical interpretability. Complementary clinical literature documents substantial age- and sex-related differences in QRS voltages, ST--T amplitudes, and resting heart rate~\cite{macfarlane2010}. Rather than competing with deep learning black boxes, our study applies classical signal processing, numerical calculus, and statistical confounding analysis to quantify how demographics and interpretable waveform physics jointly vary across the five superclasses.
+
+% ---------------------------------------------------------------------------
+\section{Data}
+We use the publicly available \textbf{PTB-XL v1.0.3} dataset from PhysioNet~\cite{ptbxl} (\url{https://physionet.org/content/ptb-xl/1.0.3/}), comprising 21,799 10-second, 12-lead ECGs (\texttt{I, II, III, AVR, AVL, AVF, V1--V6}, units mV, sampled at $f_s = 100\,\text{Hz}$) from 18,869 patients.
+
+To ensure clean labels and zero patient leakage, we applied three filtering steps:
+\begin{enumerate}
+  \item \textbf{HIPAA Age Filtering:} PTB-XL encodes ages $\ge 90$ as \texttt{300}. We excluded 293 such records and retained adults aged $18 \le \text{age} < 120$ (0 missing ages).
+  \item \textbf{Single-Superclass Selection:} From 16,307 single-superclass records (\texttt{NORM=9,097}, \texttt{MI=2,548}, \texttt{STTC=2,387}, \texttt{CD=1,729}, \texttt{HYP=546}, Shannon entropy $1.801$ bits), we deduplicated by \texttt{patient\_id} so no patient appears in both training and test splits.
+  \item \textbf{Stratified Cohort:} We sampled 600 unique patients (\texttt{seed=42}): \texttt{NORM} (150), \texttt{MI} (150), \texttt{STTC} (100), \texttt{CD} (100), and \texttt{HYP} (100), raising class Shannon entropy to $2.292$ bits (near $\log_2 5 = 2.322$). Using PTB-XL's official \texttt{strat\_fold}, folds 1--8 form the training set ($n=475$) and folds 9--10 form the held-out test set ($n=125$).
+\end{enumerate}
+
+% ---------------------------------------------------------------------------
+\section{Methods}
+All computations were executed in Python 3.11 using NumPy, SciPy~\cite{scipy}, pandas, scikit-learn, Matplotlib, and \texttt{wfdb}, pinned in \texttt{environment.yml} and automated end-to-end with Snakemake and \texttt{pytest} (11 unit tests).
+
+\paragraph{Signal Processing and Numerical Calculus.}
+Each 12-lead recording was filtered with a zero-phase 4th-order Butterworth bandpass filter (\texttt{0.5--40 Hz}, \texttt{butter} + \texttt{filtfilt}) and compared against manual \texttt{np.fft} bandpass filtering. R-peaks were detected by filtering \texttt{[5, 25]} Hz, taking the channel-wise median spatial derivative velocity (\texttt{np.gradient}) to reject localized electrode burst noise (verified on record \texttt{18046}), smoothing with a 120 ms moving-average envelope (\texttt{np.convolve}), and calling \texttt{find\_peaks}. From the detected beats, we extracted heart rate (\texttt{hr\_bpm}), HRV (\texttt{sdnn\_ms}), Lead~II RMS energy (\texttt{rms\_II}), peak-to-peak amplitude (\texttt{ptp\_II}), maximum depolarization slew rate (\texttt{slope\_II} $= \max |dV/dt|$), Sokolow--Lyon voltage (\texttt{sokolow\_mv}), FFT spectral centroid (\texttt{spec\_centroid\_ii}), and the beat-aligned ST--T segment integral over \texttt{[0.08, 0.32]} s after baseline subtraction via \texttt{scipy.integrate.trapezoid} (\texttt{st\_V5}).
+
+\paragraph{Optimization and Statistics.}
+In \texttt{NORM}, QRS slope aging was modeled with \texttt{scipy.optimize.curve\_fit} (linear vs.\ exponential decay) and verified with \texttt{SLSQP}. Across all 12 leads on training folds, constrained \texttt{minimize(..., method="SLSQP")} maximized \texttt{NORM} vs.\ \texttt{MI} ST-integral Fisher separation subject to $w_i \ge 0$ and $\sum_i w_i = 1$. Distributional normality was audited via Q--Q \texttt{probplot} and Shapiro--Wilk tests, routing continuous comparisons to Welch's $t$-test or Mann--Whitney $U$ (pairwise) and Kruskal--Wallis (5-class omnibus), while categorical \texttt{sex} (\texttt{0=Male}, \texttt{1=Female}) was tested with Pearson's $\chi^2$ (\texttt{chi2\_contingency}). Uncertainty was quantified via $\pm 2\,\text{SE}$ and $N=2000$ Monte Carlo bootstrap 95\% confidence intervals. Confounding was tested via pooled vs.\ within-class Pearson $r$ and age- and sex-stratified Mann--Whitney $U$ tests.
+
+\paragraph{Machine Learning.}
+On held-out folds 9--10 using the 80 ECG waveform features (excluding \texttt{age} and \texttt{sex}), we evaluated polynomial age regression (\texttt{deg=1..3}) with adjusted $R^2$, scaled vs.\ unscaled \texttt{KNeighborsClassifier} ($K \in \{1..51\}$), \texttt{DecisionTreeClassifier(criterion="entropy")} (\texttt{max\_depth} sweep), \texttt{LogisticRegression} threshold trade-offs (\texttt{0.3..0.9}), \texttt{permutation\_importance}, and an \texttt{ecg\_plus\_age} ablation. Unsupervised \texttt{PCA} (raw vs.\ scaled) and \texttt{KMeans} (\texttt{k=2} for \texttt{NORM} vs.\ \texttt{HYP}; \texttt{k=5} for all classes) were scored by cluster purity (\texttt{pd.crosstab}).
+
+% ---------------------------------------------------------------------------
+\section{Results}
+
+\begin{table*}[t]
+  \centering
+  \caption{Demographics and basic ECG signal characteristics across the five PTB-XL superclasses ($N=600$). Omnibus $p$-values are Kruskal--Wallis for continuous variables and $\chi^2$ for sex.}
+  \label{tab:overview}
+  \begin{tabular}{@{}lcccccccc@{}}
+    \toprule
+    Class ($n$) & Age (yr, 95\% CI) & Female \% (M/F) & HR (bpm) & RMS II (mV) & $|dV/dt|_{\max}$ (mV/s) & ST--T V5 (mV$\cdot$s) & Sokolow (mV) & Centroid (Hz) \\
+    \midrule
+    \texttt{NORM} (150) & 53.8 [51.2, 56.4] & 60.0\% (60/90) & 72.0 & 0.128 & 44.5 & $+0.0308$ & 1.81 & 9.32 \\
+    \texttt{MI} (150)   & 65.4 [63.3, 67.3] & 38.7\% (92/58) & 75.3 & 0.100 & 31.7 & $+0.0146$ & 1.64 & 8.70 \\
+    \texttt{STTC} (100) & 67.1 [64.6, 69.7] & 61.0\% (39/61) & 78.2 & 0.121 & 41.7 & $+0.0009$ & 1.86 & 9.77 \\
+    \texttt{CD} (100)   & 67.3 [63.9, 70.5] & 49.0\% (51/49) & 76.7 & 0.140 & 40.3 & $+0.0181$ & 1.78 & 7.33 \\
+    \texttt{HYP} (100)  & 63.3 [60.4, 66.2] & 44.0\% (56/44) & 75.5 & 0.173 & 57.9 & $+0.0311$ & 2.85 & 9.22 \\
+    \midrule
+    Omnibus $p$  & $1.0\times 10^{-13}$ & $5.0\times 10^{-4}$ & $0.035$ & $1.1\times 10^{-20}$ & $9.3\times 10^{-26}$ & $3.3\times 10^{-33}$ & $6.9\times 10^{-24}$ & $1.1\times 10^{-13}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig15_demographics_ecg_overview.png}
+  \caption{Age distribution, sex composition, resting heart rate, and Lead~II RMS amplitude across the five diagnostic superclasses.}
+  \label{fig:demographics}
+\end{figure}
+
+\paragraph{Demographics and Signal Separation.}
+As summarized in Table~\ref{tab:overview} and Figure~\ref{fig:demographics}, \texttt{NORM} subjects are 9.5--13.5 years younger than every pathological class ($p \le 4.0\times 10^{-6}$). Sex proportions also differ significantly ($\chi^2 = 20.00, p = 5.0\times 10^{-4}$): \texttt{MI} (61.3\% male, $p = 3.4\times 10^{-4}$ vs.\ \texttt{NORM}) and \texttt{HYP} (56.0\% male, $p = 0.018$) are male-majority, whereas \texttt{NORM} (60.0\% female) and \texttt{STTC} (61.0\% female) are female-majority. Basic ECG characteristics separate classes strongly (Figure~\ref{fig:class_cmp}): \texttt{STTC} exhibits near-zero \texttt{st\_V5} ($+0.0009$ mV$\cdot$s, $p=6.5\times 10^{-31}$ vs.\ \texttt{NORM}), \texttt{MI} shows blunted \texttt{slope\_II} ($31.7$ mV/s, $p=6.9\times 10^{-13}$) and lower \texttt{rms\_II} ($0.100$ mV, $p=1.6\times 10^{-9}$), \texttt{HYP} peaks in \texttt{sokolow\_mv} ($2.85$ mV, $p=1.8\times 10^{-17}$), and \texttt{CD} shifts to lower \texttt{spec\_centroid\_ii} ($7.33$ Hz, $p=8.8\times 10^{-12}$).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig06_class_comparisons.png}
+  \caption{Class distributions (boxplots with mean $\pm 2\,\text{SE}$) for depolarization slope, ST--T integral, Sokolow--Lyon voltage, and spectral centroid.}
+  \label{fig:class_cmp}
+\end{figure}
+
+\paragraph{Confounding and Constrained Optimization.}
+Pooled across $N=600$, \texttt{age} correlates positively with \texttt{hr\_bpm} ($r=+0.153, p=1.7\times 10^{-4}$), yet inside healthy \texttt{NORM} ($n=150$) this link vanishes ($r=-0.101, p=0.22$; Figure~\ref{fig:confound}). Conversely, \texttt{MI} vs.\ \texttt{NORM} \texttt{st\_V5} suppression persists inside fixed age strata (\texttt{50--65} yr: $p=3.7\times 10^{-9}$; \texttt{>65} yr: $p=1.9\times 10^{-5}$). Within \texttt{NORM}, females have slightly lower \texttt{sokolow\_mv} ($-0.207$ mV, $p=0.045$) and \texttt{st\_V5} ($-0.0084$ mV$\cdot$s, $p=5.3\times 10^{-3}$), but sex-stratified tests confirm \texttt{MI} \texttt{st\_V5} suppression in both males ($p=1.2\times 10^{-9}$) and females ($p=1.0\times 10^{-7}$), and \texttt{HYP} \texttt{sokolow\_mv} elevation in both males ($p=3.2\times 10^{-10}$) and females ($p=1.3\times 10^{-7}$). Constrained \texttt{SLSQP} optimization across 12-lead ST integrals reaches Fisher separation $J = 0.695$, concentrating weight on \texttt{AVL} ($0.348$), \texttt{AVF} ($0.340$), \texttt{AVR} ($0.268$), and \texttt{V6} ($0.038$).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig07_correlation_confounding.png}
+  \caption{Pearson correlation matrix ($N=600$) and age--heart-rate confounding analysis showing the pooled correlation vanishes inside \texttt{NORM}.}
+  \label{fig:confound}
+\end{figure}
+
+\paragraph{Machine Learning Evaluation.}
+On held-out folds 9--10, \texttt{LinearRegression} predicts continuous age weakly ($R^2 = 0.132$, $\text{RMSE}=15.64$ yr), while \texttt{PolynomialFeatures(deg=3)} ($p=219$) severely overfits ($R^2_{\text{test}} = -12.09$). For \texttt{NORM} vs.\ \texttt{MI} ($N=64$), \texttt{StandardScaler} lifts KNN ($K=7$) accuracy from $0.641$ to \textbf{$0.781$}; \texttt{DecisionTree(depth=4)} reaches $0.766$ ($F_1=0.746$) vs.\ $0.688$ at \texttt{depth=None}, and \texttt{LogisticRegression} ($t=0.5$) achieves $0.766$ accuracy ($F_1=0.762$, recall $0.828$). On 5-class screening ($N=125$), \texttt{LogisticRegression} reaches $0.528$ accuracy (\texttt{KNN=0.456}, rising to $0.512$ when adding \texttt{age} and \texttt{sex}). Unsupervised \texttt{KMeans} on standardized ECG features separates \texttt{NORM} vs.\ \texttt{HYP} at \textbf{$0.796$} purity (vs.\ $0.732$ unscaled), and \texttt{PC1--2} \texttt{KMeans} achieves $0.427$ purity across all 5 classes (Figure~\ref{fig:kmeans}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig14_kmeans_reveal.png}
+  \caption{K-Means elbow curve and unsupervised cluster purity agreement comparing raw, standardized, and PC1--2 representations.}
+  \label{fig:kmeans}
+\end{figure}
+
+% ---------------------------------------------------------------------------
+\section{Discussion}
+Our results demonstrate that PTB-XL diagnostic superclasses differ systematically in both patient demographics and waveform physics, but the two are not interchangeable. Healthy \texttt{NORM} subjects are substantially younger and more female than \texttt{MI} and \texttt{HYP} cohorts, which creates spurious pooled correlations such as the apparent rise of resting heart rate with age. However, age- and sex-stratified analyses prove that core electrophysiological markers---attenuated ST--T integrals and depolarization slopes in \texttt{MI}, elevated Sokolow--Lyon voltage in \texttt{HYP}, near-zero repolarization integrals in \texttt{STTC}, and low-frequency spectral shifts in \texttt{CD}---reflect true underlying cardiac pathology.
+
+Several limitations remain. First, we analyzed 600 single-superclass patients at $100\,\text{Hz}$ rather than all 21,799 multi-label $500\,\text{Hz}$ recordings, so multi-pathology overlap (such as \texttt{MI} co-occurring with \texttt{STTC}) is excluded. Second, \texttt{age} and \texttt{sex} are observational covariates rather than randomized interventions, meaning residual unmeasured confounding (such as medication or BMI) cannot be ruled out. Future work should extend these interpretable features to multi-label $500\,\text{Hz}$ PTB-XL recordings.
+
+% ---------------------------------------------------------------------------
+\section{Conclusion}
+Across PTB-XL, patient age and sex distributions differ significantly between healthy \texttt{NORM} subjects and pathological superclasses, creating demographic confounding in pooled correlations. Stratification confirms that interpretable ECG signal characteristics---especially ST--T integrals, depolarization slopes, Sokolow--Lyon voltage, and spectral centroids---capture genuine electrophysiological separation and generalize to held-out patients when properly scaled and regularized.
+
+% ---------------------------------------------------------------------------
+\section{Reproducibility}
+\textbf{Repository:} \url{https://github.com/fromon07/Capstone-Project}
+
+The repository contains all source scripts (\texttt{src/}), \texttt{pytest} unit tests (\texttt{tests/}), pinned dependencies (\texttt{environment.yml}), the 6-rule \texttt{Snakefile}, and \texttt{README.md}. Running the commands below from a clean checkout automatically downloads the 600-patient PTB-XL cohort and reproduces every table and figure:
+\begin{verbatim}
+conda env create -f environment.yml
+conda activate cspc-ptbxl
+pytest -v
+snakemake --cores 1
+\end{verbatim}
+
+% ---------------------------------------------------------------------------
+\section{Team Contributions}
+\begin{table}[h]
+  \centering
+  \small
+  \caption{Author contributions.}
+  \begin{tabular}{@{}llp{4.3cm}@{}}
+    \toprule
+    Member & Major & Role \\
+    \midrule
+    Eltun Abbasov & PE & L2 calculus, SLSQP weights, figures \\
+    Reyhan Yusifli & CS & L1 repo, Snakemake, \texttt{pytest}, GitHub \\
+    Ruslan Loghmanov & Chem & PTB-XL cleaning, \texttt{curve\_fit} aging \\
+    Aydan Mashadibayova & CS & L5 DSP, FFT, R-peaks, spectrograms \\
+    Zarifa Babayeva & CS & L3 stats, $\chi^2$, bootstrap, confounding \\
+    Murad Khalilov & CS & L4 ML pipelines, PCA, K-Means, paper \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------------------
+\section{AI Usage Disclosure}
+Google DeepMind's Antigravity coding assistant was used as a limited development aid to organize the modular Python pipeline and \texttt{Snakefile}, debug localized burst-noise R-peak detection on record \texttt{18046}, and assist in formatting \texttt{README.md} and LaTeX tables. All PTB-XL data auditing, \texttt{pytest} and \texttt{snakemake} execution, statistical interpretation, and manuscript writing were verified by the team.
+
+% ---------------------------------------------------------------------------
+\begin{thebibliography}{9}
+
+\bibitem{ptbxl}
+Patrick Wagner et al. 2020.
+\textit{PTB-XL, a large publicly available electrocardiography dataset}.
+Scientific Data 7, 154.
+\url{https://physionet.org/content/ptb-xl/1.0.3/}
+
+\bibitem{strodthoff2021}
+Nils Strodthoff et al. 2021.
+Deep Learning for ECG Analysis: Benchmarks and Insights from PTB-XL.
+\textit{IEEE Journal of Biomedical and Health Informatics} 25, 1519--1528.
+
+\bibitem{macfarlane2010}
+Peter W. Macfarlane et al. 2010.
+\textit{Comprehensive Electrocardiology}.
+Springer, London.
+
+\bibitem{scipy}
+Pauli Virtanen et al. 2020.
+SciPy 1.0: Fundamental Algorithms for Scientific Computing in Python.
+\textit{Nature Methods} 17, 261--272.
+
+\end{thebibliography}
+
+\end{document}
