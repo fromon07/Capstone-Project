@@ -1,0 +1,33 @@
+{
+  "total_ptbxl_records": 21799,
+  "total_ptbxl_patients": 18869,
+  "hipaa_masked_age_records": 293,
+  "missing_age_records": 0,
+  "single_superclass_records": 16307,
+  "single_superclass_counts": {
+    "NORM": 9097,
+    "MI": 2548,
+    "STTC": 2387,
+    "CD": 1729,
+    "HYP": 546
+  },
+  "single_superclass_entropy_bits": 1.8013219813424248,
+  "cohort_size": 600,
+  "cohort_unique_patients": 600,
+  "cohort_counts": {
+    "NORM": 150,
+    "MI": 150,
+    "CD": 100,
+    "HYP": 100,
+    "STTC": 100
+  },
+  "cohort_entropy_bits": 2.292481250360578,
+  "cohort_sex_counts": {
+    "male_0": 298,
+    "female_1": 302
+  },
+  "cohort_sex_entropy_bits": 0.9999679398727176,
+  "train_fold_count": 475,
+  "test_fold_count": 125,
+  "source_data_dir": "../data"
+}
