@@ -149,14 +149,7 @@ Running `snakemake --cores 1` a second time immediately prints `Nothing to be do
 
 ## 7. AI Usage Disclosure
 
-AI assistance (Google DeepMind's Antigravity assistant) was used as a limited development aid to:
-- Organize the modular L1–L5 Python scripts, `Snakefile`, and `pytest` unit test suite;
-- Diagnose and resolve the localized `v2-3` burst-noise R-peak detection edge case (record `18046`);
-- Structure `README.md` documentation and verify data-path fallback logic for clean GitHub reproduction.
-
-All analytical decisions, PTB-XL data auditing, execution of `pytest` and `snakemake`, statistical/clinical interpretations, and repository verification were performed and reviewed by the team.
-
----
+Google DeepMind’s Antigravity coding assistant and Gemini 4 Hydrogen were used in three limited capacities: brainstorming and outlining the paper’s structure;first-pass literature search to identify potentially relevant sources, after which the authors retrieved and read every source directly and verified all bibliographic details against the original publications; and debugging of Python/Snakemake errors that the authors had not been able to resolve themselves, including R-peak detection failures under localized burst noise on record 18046. All AI-suggested text and code was reviewed and adapted by the authors. Methodological choices, statistical test selection, machine learning configuration,andtheinterpretationofallresultsremained with the authors; no numerical value reported in this paper was produced by an AI tool. Prompts are available from the authors on request, and the pipeline reproducing every table and figure is archived in the repository in Section 8. The authors take full responsibility for the final content.
 
 ## 8. License
 
